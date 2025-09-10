@@ -9,27 +9,56 @@
 local GUI = {}
 GUI.__index = GUI
 
--- Import utility modules
-local Themes = require(script.Utils.Themes)
-local Animations = require(script.Utils.Animations)
-local Events = require(script.Utils.Events)
-local Utilities = require(script.Utils.Utilities)
+-- Import utility modules with loadstring compatibility
+local Themes, Animations, Events, Utilities
+local Button, Frame, TextBox, TextLabel, ImageLabel, ScrollingFrame
+local Dropdown, Slider, Tabs, Modal, Notification, ProgressBar, Toggle, ColorPicker
 
--- Import components
-local Button = require(script.Components.Button)
-local Frame = require(script.Components.Frame)
-local TextBox = require(script.Components.TextBox)
-local TextLabel = require(script.Components.TextLabel)
-local ImageLabel = require(script.Components.ImageLabel)
-local ScrollingFrame = require(script.Components.ScrollingFrame)
-local Dropdown = require(script.Components.Dropdown)
-local Slider = require(script.Components.Slider)
-local Tabs = require(script.Components.Tabs)
-local Modal = require(script.Components.Modal)
-local Notification = require(script.Components.Notification)
-local ProgressBar = require(script.Components.ProgressBar)
-local Toggle = require(script.Components.Toggle)
-local ColorPicker = require(script.Components.ColorPicker)
+if script and script.Parent then
+    -- Running locally (Roblox Studio)
+    Themes = require(script.Utils.Themes)
+    Animations = require(script.Utils.Animations)
+    Events = require(script.Utils.Events)
+    Utilities = require(script.Utils.Utilities)
+    
+    Button = require(script.Components.Button)
+    Frame = require(script.Components.Frame)
+    TextBox = require(script.Components.TextBox)
+    TextLabel = require(script.Components.TextLabel)
+    ImageLabel = require(script.Components.ImageLabel)
+    ScrollingFrame = require(script.Components.ScrollingFrame)
+    Dropdown = require(script.Components.Dropdown)
+    Slider = require(script.Components.Slider)
+    Tabs = require(script.Components.Tabs)
+    Modal = require(script.Components.Modal)
+    Notification = require(script.Components.Notification)
+    ProgressBar = require(script.Components.ProgressBar)
+    Toggle = require(script.Components.Toggle)
+    ColorPicker = require(script.Components.ColorPicker)
+else
+    -- Running from loadstring - load from GitHub
+    local baseUrl = "https://raw.githubusercontent.com/Trancezzzz/gui/master/src/"
+    
+    Themes = loadstring(game:HttpGet(baseUrl .. "Utils/Themes.lua"))()
+    Animations = loadstring(game:HttpGet(baseUrl .. "Utils/Animations.lua"))()
+    Events = loadstring(game:HttpGet(baseUrl .. "Utils/Events.lua"))()
+    Utilities = loadstring(game:HttpGet(baseUrl .. "Utils/Utilities.lua"))()
+    
+    Button = loadstring(game:HttpGet(baseUrl .. "Components/Button.lua"))()
+    Frame = loadstring(game:HttpGet(baseUrl .. "Components/Frame.lua"))()
+    TextBox = loadstring(game:HttpGet(baseUrl .. "Components/TextBox.lua"))()
+    TextLabel = loadstring(game:HttpGet(baseUrl .. "Components/TextLabel.lua"))()
+    ImageLabel = loadstring(game:HttpGet(baseUrl .. "Components/ImageLabel.lua"))()
+    ScrollingFrame = loadstring(game:HttpGet(baseUrl .. "Components/ScrollingFrame.lua"))()
+    Dropdown = loadstring(game:HttpGet(baseUrl .. "Components/Dropdown.lua"))()
+    Slider = loadstring(game:HttpGet(baseUrl .. "Components/Slider.lua"))()
+    Tabs = loadstring(game:HttpGet(baseUrl .. "Components/Tabs.lua"))()
+    Modal = loadstring(game:HttpGet(baseUrl .. "Components/Modal.lua"))()
+    Notification = loadstring(game:HttpGet(baseUrl .. "Components/Notification.lua"))()
+    ProgressBar = loadstring(game:HttpGet(baseUrl .. "Components/ProgressBar.lua"))()
+    Toggle = loadstring(game:HttpGet(baseUrl .. "Components/Toggle.lua"))()
+    ColorPicker = loadstring(game:HttpGet(baseUrl .. "Components/ColorPicker.lua"))()
+end
 
 -- Services
 local TweenService = game:GetService("TweenService")
@@ -57,11 +86,27 @@ function GUI.new()
 end
 
 -- Create ScreenGui container
-function GUI:CreateScreenGui(name)
+function GUI:CreateScreenGui(properties)
     local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = name or "GUILibrary"
-    screenGui.ResetOnSpawn = false
-    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    if type(properties) == "table" then
+        screenGui.Name = properties.Name or "GUILibrary"
+        screenGui.ResetOnSpawn = properties.ResetOnSpawn ~= nil and properties.ResetOnSpawn or false
+        screenGui.ZIndexBehavior = properties.ZIndexBehavior or Enum.ZIndexBehavior.Sibling
+        
+        -- Set parent if provided
+        if properties.Parent then
+            screenGui.Parent = properties.Parent
+        else
+            screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+        end
+    else
+        -- Backward compatibility - if string is passed, treat as name
+        screenGui.Name = properties or "GUILibrary"
+        screenGui.ResetOnSpawn = false
+        screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+    end
     
     self.ScreenGui = screenGui
     return screenGui
@@ -189,14 +234,10 @@ function GUI:Build(parent)
         self:CreateScreenGui()
     end
     
-    -- For executor use - use CoreGui or gethui() if available
+    -- For executor compatibility - use PlayerGui only to avoid detection
     local targetParent
     if parent then
         targetParent = parent
-    elseif gethui then
-        targetParent = gethui()
-    elseif game:GetService("CoreGui") then
-        targetParent = game:GetService("CoreGui")
     else
         targetParent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
     end
